@@ -27,7 +27,7 @@ const upload = multer({
     fileFilter,
     limits: {
         fileSize: 2*1024*1024 , // 2MB
-        files: 1,
+        files: 10,
     }
 })
 
@@ -39,10 +39,13 @@ export const handleMulterError = (err , req , res , next) => {
         }
         
         if(err.code === "LIMIT_FILE_COUNT"){
-            return next(new ApiError(400 , "Only One Image Allowed"))
+            return next(new ApiError(400 , "A maximum of 10 images is allowed"))
         }
     
         if(err.code === "LIMIT_UNEXPECTED_FILE"){
+            if (err.field === "images") {
+                return next(new ApiError(400, "A maximum of 10 images is allowed"));
+            }
             return next(new ApiError(400,"Unexpected File Field Name."))
         }
     
