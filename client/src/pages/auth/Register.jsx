@@ -19,7 +19,7 @@ import AuthButton from "../../components/auth/AuthButton";
 
 const Register = () => {
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, loading: authLoading } = useAuth();
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -313,8 +313,8 @@ const Register = () => {
             {/* Submit */}
             <AuthButton
               type="submit"
-              disabled={isSubmitting}
-              loading={isSubmitting}
+              disabled={isSubmitting || authLoading}
+              loading={isSubmitting || authLoading}
             >
               {isSubmitting ? "Creating Account..." : "Create Account"}
 

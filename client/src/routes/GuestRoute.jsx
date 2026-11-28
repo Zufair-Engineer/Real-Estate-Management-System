@@ -5,9 +5,6 @@ import { useAuth } from "../hooks/useAuth";
 const GuestRoute = () => {
   const { isAuthenticated, loading } = useAuth();
 
-  console.log("Authenticated:", isAuthenticated);
-  console.log("Loading:", loading);
-
   // Wait until authentication check completes
   if (loading) {
     return (

@@ -17,7 +17,7 @@ const Login = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const { login } = useAuth();
+  const { login, loading: authLoading } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -133,7 +133,7 @@ const Login = () => {
 
             {/* Email */}
             <AuthInput
-              label="Email Address"
+              label="Email"
               name="email"
               type="email"
               placeholder="Enter your email"
@@ -172,8 +172,8 @@ const Login = () => {
             {/* Submit Button */}
             <AuthButton
               type="submit"
-              disabled={isSubmitting}
-              loading={isSubmitting}
+              disabled={isSubmitting || authLoading}
+              loading={isSubmitting || authLoading}
             >
               {isSubmitting ? "Logging in..." : "Login"}
               {!isSubmitting && (
