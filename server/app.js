@@ -8,10 +8,11 @@ import propertyRouter from "./src/routes/property.route.js";
 import purchaseRouter from "./src/routes/purchase.route.js";
 import adminRouter from "./src/routes/admin.route.js";
 import { handleSafepayWebhook } from "./src/controllers/purchase.controller.js";
+import getClientUrl from "./src/config/clientUrl.js";
 
 const app = express();
 app.use(cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: getClientUrl(),
     credentials: true
 }))
 
