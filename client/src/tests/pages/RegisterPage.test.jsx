@@ -33,6 +33,26 @@ describe("Register", () => {
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /buyer/i })).toBeChecked();
+  });
+
+  it("places role selection below password fields and above registration", () => {
+    renderPage();
+
+    const confirmPassword = screen.getByLabelText(/confirm password/i);
+    const roleSelector = screen.getByRole("group", {
+      name: /register as/i,
+    });
+    const submit = screen.getByRole("button", { name: /create account/i });
+
+    expect(
+      confirmPassword.compareDocumentPosition(roleSelector) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      roleSelector.compareDocumentPosition(submit) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   it("accepts name input", async () => {
@@ -107,10 +127,12 @@ describe("Register", () => {
     await user.type(screen.getByLabelText(/phone/i), "1234567890");
     await user.type(screen.getByLabelText(/^password$/i), "Password123");
     await user.type(screen.getByLabelText(/confirm password/i), "Password123");
+    await user.click(screen.getByRole("radio", { name: /agent/i }));
 
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
-    expect(mockRegister).toHaveBeenCalled();
+    const formData = mockRegister.mock.calls[0][0];
+    expect(formData.get("role")).toBe("agent");
   });
 
   it("displays loading state", () => {

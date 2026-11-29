@@ -33,6 +33,7 @@ describe("Login", () => {
 
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /buyer/i })).toBeChecked();
 
     expect(
       screen.getByRole("button", { name: /login/i })
@@ -111,6 +112,22 @@ describe("Login", () => {
     );
 
     expect(mockLogin).toHaveBeenCalled();
+  });
+
+  it("submits the selected role with the login credentials", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(screen.getByLabelText("Email"), "agent@example.com");
+    await user.type(screen.getByLabelText("Password"), "Password123");
+    await user.click(screen.getByRole("radio", { name: /agent/i }));
+    await user.click(screen.getByRole("button", { name: /login/i }));
+
+    expect(mockLogin).toHaveBeenCalledWith({
+      email: "agent@example.com",
+      password: "Password123",
+      role: "agent",
+    });
   });
 
   it("displays loading state", () => {

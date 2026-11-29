@@ -1,4 +1,5 @@
 
+/* eslint-disable react-refresh/only-export-components, react-hooks/set-state-in-effect */
 import { createContext, useEffect, useState } from "react";
 import axiosInstance from "../api/axiosInstance";
 
@@ -13,7 +14,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const response = await axiosInstance.get("/auth/me");
       setUser(response.data.data.user);
-    } catch (error) {
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
@@ -24,7 +25,15 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     const response = await axiosInstance.post("/auth/register", userData);
 
-    setUser(response.data.data.user);
+    const registeredUser = response.data.data.user;
+    if (
+      registeredUser.role === "agent" &&
+      registeredUser.approvalStatus !== "approved"
+    ) {
+      setUser(null);
+    } else {
+      setUser(registeredUser);
+    }
 
     return response.data;
   };
@@ -41,7 +50,7 @@ export const AuthProvider = ({ children }) => {
   // Logout user
   const logout = async () => {
     try {
-      await axiosInstance.post("/auth/logout");
+      await axiosInstance.get("/auth/logout");
     } finally {
       setUser(null);
     }

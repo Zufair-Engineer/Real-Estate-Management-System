@@ -1,10 +1,18 @@
-import React from 'react'
+import CategorySection from '../../components/Home/CategorySection'
+import Hero from '../../components/Home/Hero'
+import WhyChooseUs from '../../components/Home/WhyChooseUs'
+import HowItWorks from '../../components/Home/HowItWorks'
+import FeaturedProperties from '../../components/Home/FeaturedProperties'
 
 const Home = () => {
   return (
-    <div>
-      <h1>This Is Home Page</h1>
-    </div>
+    <>
+      <Hero />
+      <CategorySection />
+      <WhyChooseUs />
+      <HowItWorks />
+      <FeaturedProperties />
+    </>
   )
 }
 

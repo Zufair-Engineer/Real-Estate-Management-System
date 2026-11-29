@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dbeafe"/>
+      <stop offset="1" stop-color="#ccfbf1"/>
+    </linearGradient>
+    <linearGradient id="building" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#sky)"/>
+  <circle cx="945" cy="170" r="72" fill="#fef3c7"/>
+  <path d="M0 595 190 455l175 112 210-174 235 194 155-125 235 146v192H0Z" fill="#99c6bb"/>
+  <path d="M0 660q240-75 480 0t480 0 240 0v140H0Z" fill="#387a68"/>
+  <g transform="translate(355 270)">
+    <path d="m-65 190 255-190 255 190v285H-65Z" fill="url(#building)" stroke="#64748b" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M-95 198 190-18l285 216" fill="none" stroke="#0f766e" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M150 475V305q0-48 48-48t48 48v170" fill="#94a3b8" stroke="#64748b" stroke-width="8"/>
+    <g fill="#bfdbfe" stroke="#64748b" stroke-width="7">
+      <rect x="5" y="235" width="92" height="82" rx="8"/>
+      <rect x="285" y="235" width="92" height="82" rx="8"/>
+      <rect x="5" y="350" width="92" height="82" rx="8"/>
+      <rect x="285" y="350" width="92" height="82" rx="8"/>
+    </g>
+    <path d="M-65 475h510" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <g fill="#14532d">
+    <circle cx="225" cy="563" r="56"/>
+    <circle cx="994" cy="536" r="70"/>
+  </g>
+  <g fill="#854d0e">
+    <path d="M210 595h30v92h-30z"/>
+    <path d="M978 580h32v107h-32z"/>
+  </g>
+</svg>

@@ -12,6 +12,7 @@ import { toast } from "react-hot-toast";
 import { useAuth } from "../../hooks/useAuth";
 import AuthInput from "../../components/auth/AuthInput";
 import AuthButton from "../../components/auth/AuthButton";
+import AuthRoleSelector from "../../components/auth/AuthRoleSelector";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -22,6 +23,7 @@ const Login = () => {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
+    role: "buyer",
   });
 
   const [errors, setErrors] = useState({});
@@ -73,11 +75,18 @@ const Login = () => {
       await login({
         email: formData.email.trim(),
         password: formData.password,
+        role: formData.role,
       });
 
       toast.success("Login successful!");
 
-      const redirectTo = location.state?.from?.pathname || "/";
+      const roleHome = {
+        admin: "/admin/agents",
+        agent: "/properties/new",
+        buyer: "/",
+      };
+      const redirectTo =
+        location.state?.from?.pathname || roleHome[formData.role] || "/";
 
       navigate(redirectTo, { replace: true });
 
@@ -157,6 +166,13 @@ const Login = () => {
               autoComplete="current-password"
             />
 
+            <AuthRoleSelector
+              label="Sign in as"
+              value={formData.role}
+              onChange={handleChange}
+              includeAdmin
+            />
+
             {/* Forgot Password */}
             <div className="flex justify-end">
 
@@ -204,8 +220,7 @@ const Login = () => {
 
         {/* Footer */}
         <p className="text-center text-xs text-text-muted mt-6">
-          © {new Date().getFullYear()} Real Estate Management System.
-          All rights reserved.
+          © 2026 Zufair Shafique. All rights reserved.
         </p>
 
       </div>

@@ -3,6 +3,7 @@
 @import "tailwindcss";
 
 @theme {
+    --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
     --color-primary: #0d9488;
     --color-primary-light: #ccfbf1;
     --color-primary-dark: #0f766e;
@@ -62,7 +63,7 @@
 
 @layer components {
     .container {
-        @apply max-w-[1280px] mx-auto px-8;
+        @apply w-full max-w-[1280px] mx-auto px-6;
     }
 
     .glass {

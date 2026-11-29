@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useContext } from "react";
 import { AuthProvider, AuthContext } from "../../context/authContext";
@@ -123,6 +123,28 @@ describe("AuthContext", () => {
     );
   });
 
+  it("does not authenticate an agent while their account awaits approval", async () => {
+    const user = userEvent.setup();
+
+    axiosInstance.post.mockResolvedValue({
+      data: {
+        data: {
+          user: {
+            fullName: "Pending Agent",
+            role: "agent",
+            approvalStatus: "pending",
+          },
+        },
+      },
+    });
+
+    renderProvider();
+    await user.click(screen.getByRole("button", { name: "Register" }));
+
+    expect(await screen.findByTestId("authenticated")).toHaveTextContent("false");
+    expect(screen.getByTestId("user")).toHaveTextContent("No User");
+  });
+
   it("logout clears user state", async () => {
     const user = userEvent.setup();
 
@@ -139,7 +161,7 @@ describe("AuthContext", () => {
     await user.click(screen.getByRole("button", { name: "Logout" }));
 
     expect(await screen.findByText("No User")).toBeInTheDocument();
-    expect(axiosInstance.post).toHaveBeenCalledWith("/auth/logout");
+    expect(axiosInstance.get).toHaveBeenCalledWith("/auth/logout");
   });
 
   it("isAuthenticated returns true when user exists", async () => {

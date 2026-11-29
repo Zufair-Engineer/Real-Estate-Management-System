@@ -16,6 +16,7 @@ import { toast } from "react-hot-toast";
 import { useAuth } from "../../hooks/useAuth";
 import AuthInput from "../../components/auth/AuthInput";
 import AuthButton from "../../components/auth/AuthButton";
+import AuthRoleSelector from "../../components/auth/AuthRoleSelector";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -27,6 +28,7 @@ const Register = () => {
     phone: "",
     password: "",
     confirmPassword: "",
+    role: "buyer",
   });
 
   const [avatar, setAvatar] = useState(null);
@@ -62,7 +64,7 @@ const Register = () => {
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be less than 5MB");
+      toast.error("Image size must be less than 2MB");
       return;
     }
 
@@ -132,6 +134,7 @@ const Register = () => {
       data.append("email", formData.email.trim());
       data.append("phone", formData.phone.trim());
       data.append("password", formData.password);
+      data.append("role", formData.role);
 
       if (avatar) {
         data.append("avatar", avatar);
@@ -139,8 +142,15 @@ const Register = () => {
 
       await register(data);
 
-      toast.success("Account created successfully!");
+      if (formData.role === "agent") {
+        toast.success(
+          "Application submitted. You can sign in after an admin approves your account."
+        );
+        navigate("/login", { replace: true });
+        return;
+      }
 
+      toast.success("Account created successfully!");
       navigate("/", { replace: true });
 
     } catch (error) {
@@ -240,7 +250,7 @@ const Register = () => {
               </label>
 
               <p className="text-xs text-text-muted mt-1">
-                Optional · Maximum 5MB
+                Optional · Maximum 2MB
               </p>
 
             </div>
@@ -310,6 +320,18 @@ const Register = () => {
               autoComplete="new-password"
             />
 
+            <AuthRoleSelector
+              label="I want to register as"
+              value={formData.role}
+              onChange={handleChange}
+            />
+            {formData.role === "agent" && (
+              <p className="text-sm text-text-muted">
+                Agent accounts require admin approval before you can sign in or
+                create property listings.
+              </p>
+            )}
+
             {/* Submit */}
             <AuthButton
               type="submit"
@@ -346,8 +368,7 @@ const Register = () => {
 
         {/* Footer */}
         <p className="text-center text-xs text-text-muted mt-6">
-          © {new Date().getFullYear()} Real Estate Management System.
-          All rights reserved.
+          © 2026 Zufair Shafique. All rights reserved.
         </p>
 
       </div>
