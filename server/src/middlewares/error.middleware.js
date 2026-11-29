@@ -39,6 +39,10 @@ const errorMiddleware = (err, req, res, next) => {
 
   const statusCode = error.statusCode || 500;
 
+  if (statusCode >= 500) {
+    console.error("Request failed:", error.message);
+  }
+
   res.status(statusCode).json({
     success: false,
     statusCode,
