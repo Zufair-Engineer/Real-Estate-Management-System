@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
     propertyCreate: vi.fn(),
     propertyFind: vi.fn(),
     propertyFindById: vi.fn(),
+    propertyFindOneAndUpdate: vi.fn(),
     propertyCountDocuments: vi.fn(),
     uploadStream: vi.fn(),
     destroy: vi.fn(),
@@ -17,6 +18,7 @@ vi.mock("../models/property.model.js", () => ({
         create: mocks.propertyCreate,
         find: mocks.propertyFind,
         findById: mocks.propertyFindById,
+        findOneAndUpdate: mocks.propertyFindOneAndUpdate,
         countDocuments: mocks.propertyCountDocuments,
     },
 }));
@@ -42,6 +44,7 @@ import {
     handleMulterError,
     uploadPropertyImages,
 } from "../middlewares/multer.middleware.js";
+import authorizedRoles from "../middlewares/roles.middleware.js";
 import errorMiddleware from "../middlewares/error.middleware.js";
 
 const runController = (req) =>
@@ -114,6 +117,7 @@ describe("createProperty", () => {
         vi.clearAllMocks();
         mocks.propertyFind.mockReset();
         mocks.propertyFindById.mockReset();
+        mocks.propertyFindOneAndUpdate.mockReset();
         mocks.propertyCountDocuments.mockReset();
         mocks.destroy.mockResolvedValue({});
         mocks.uploadStream.mockImplementation((_options, callback) => {
@@ -215,11 +219,31 @@ describe("property route authorization", () => {
             "put /:id",
             "delete /:id",
         ]);
-        expect(routes[0].handlers).toHaveLength(3);
+        expect(routes[0].handlers).toHaveLength(4);
         expect(routes[1].handlers).toHaveLength(1);
         expect(routes[2].handlers).toHaveLength(1);
-        expect(routes[3].handlers).toHaveLength(2);
-        expect(routes[4].handlers).toHaveLength(2);
+        expect(routes[3].handlers).toHaveLength(3);
+        expect(routes[4].handlers).toHaveLength(3);
+    });
+
+    it("allows agents and admins to manage listings but rejects buyers", () => {
+        const authorize = authorizedRoles("agent", "admin");
+        const next = vi.fn();
+
+        expect(() => authorize({ user: { role: "buyer" } }, {}, next))
+            .toThrow("Forbidden");
+        expect(() =>
+            authorize(
+                { user: { role: "agent", approvalStatus: "pending" } },
+                {},
+                next
+            )
+        ).toThrow("not approved");
+        authorize({ user: { role: "agent" } }, {}, next);
+        authorize({ user: { role: "admin" } }, {}, next);
+        authorizedRoles("buyer")({ user: { role: "user" } }, {}, next);
+
+        expect(next).toHaveBeenCalledTimes(3);
     });
 });
 
@@ -227,14 +251,18 @@ describe("property read, update, and delete controllers", () => {
     beforeEach(() => {
         mocks.propertyFind.mockReset();
         mocks.propertyFindById.mockReset();
+        mocks.propertyFindOneAndUpdate.mockReset();
         mocks.propertyCountDocuments.mockReset();
     });
 
-    it("lists only available properties with bounded pagination and filters", async () => {
-        const properties = [{ _id: "property-1", status: "available" }];
+    it("lists available and sold properties with bounded pagination and filters", async () => {
+        const properties = [
+            { _id: "property-1", status: "available" },
+            { _id: "property-2", status: "sold" },
+        ];
         const query = createQuery(properties);
         mocks.propertyFind.mockReturnValue(query);
-        mocks.propertyCountDocuments.mockResolvedValue(1);
+        mocks.propertyCountDocuments.mockResolvedValue(2);
 
         const res = await runHandler(getAllProperties, {
             query: {
@@ -251,18 +279,20 @@ describe("property read, update, and delete controllers", () => {
         });
 
         expect(mocks.propertyFind).toHaveBeenCalledWith(expect.objectContaining({
-            status: "available",
             propertyType: "house",
             purpose: "sale",
             price: { $gte: 100, $lte: 500 },
         }));
+        expect(mocks.propertyFind.mock.calls[0][0]).not.toHaveProperty("status");
         expect(mocks.propertyFind.mock.calls[0][0].$or[0].title.$regex).toBe("home");
         expect(query.skip).toHaveBeenCalledWith(50);
         expect(query.limit).toHaveBeenCalledWith(50);
+        expect(res.body.data.properties.map(({ status }) => status))
+            .toEqual(["available", "sold"]);
         expect(res.body.data.pagination).toMatchObject({
             currentPage: 2,
             limit: 50,
-            totalProperties: 1,
+            totalProperties: 2,
         });
     });
 
@@ -278,7 +308,20 @@ describe("property read, update, and delete controllers", () => {
         expect(mocks.propertyFind).not.toHaveBeenCalled();
     });
 
-    it("returns an available property and populates the actual owner name field", async () => {
+    it("can filter listings by status", async () => {
+        const query = createQuery([{ _id: "property-1", status: "sold" }]);
+        mocks.propertyFind.mockReturnValue(query);
+        mocks.propertyCountDocuments.mockResolvedValue(1);
+
+        const res = await runHandler(getAllProperties, {
+            query: { status: "SOLD" },
+        });
+
+        expect(mocks.propertyFind).toHaveBeenCalledWith({ status: "sold" });
+        expect(res.body.data.properties[0].status).toBe("sold");
+    });
+
+    it("returns a property and populates the actual owner name field", async () => {
         const property = { _id: "property-1", status: "available" };
         const query = createQuery(property);
         mocks.propertyFindById.mockReturnValue(query);
@@ -290,6 +333,26 @@ describe("property read, update, and delete controllers", () => {
         expect(res.statusCode).toBe(200);
         expect(query.populate).toHaveBeenCalledWith("owner", "fullName email");
         expect(res.body.data).toBe(property);
+        expect(mocks.propertyFindOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it("atomically increments and returns the view count when requested", async () => {
+        const property = { _id: "property-1", status: "sold", views: 6 };
+        const query = createQuery(property);
+        mocks.propertyFindOneAndUpdate.mockReturnValue(query);
+
+        const res = await runHandler(getSingleProperty, {
+            params: { id: "507f1f77bcf86cd799439011" },
+            query: { trackView: "true" },
+        });
+
+        expect(mocks.propertyFindOneAndUpdate).toHaveBeenCalledWith(
+            { _id: "507f1f77bcf86cd799439011" },
+            { $inc: { views: 1 } },
+            { new: true }
+        );
+        expect(query.populate).toHaveBeenCalledWith("owner", "fullName email");
+        expect(res.body.data).toMatchObject({ status: "sold", views: 6 });
     });
 
     it("returns 404 for invalid or missing single-property IDs", async () => {

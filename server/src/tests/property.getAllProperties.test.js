@@ -46,8 +46,11 @@ describe("getAllProperties", () => {
         vi.clearAllMocks();
     });
 
-    it("lists available properties with filters, sorting, and pagination", async () => {
-        const properties = [{ _id: "property-1", status: "available" }];
+    it("lists available and sold properties with filters, sorting, and pagination", async () => {
+        const properties = [
+            { _id: "property-1", status: "available" },
+            { _id: "property-2", status: "sold" },
+        ];
         const query = createQuery(properties);
         mocks.find.mockReturnValue(query);
         mocks.countDocuments.mockResolvedValue(23);
@@ -67,7 +70,6 @@ describe("getAllProperties", () => {
         });
 
         expect(mocks.find).toHaveBeenCalledWith({
-            status: "available",
             $or: [
                 { title: { $regex: "family", $options: "i" } },
                 { description: { $regex: "family", $options: "i" } },
@@ -145,6 +147,12 @@ describe("getAllProperties", () => {
         });
         expect(mocks.find).not.toHaveBeenCalled();
         expect(mocks.countDocuments).not.toHaveBeenCalled();
+    });
+
+    it("rejects unsupported property statuses", async () => {
+        await expect(runHandler({ query: { status: "pending" } }))
+            .rejects.toMatchObject({ statusCode: 400 });
+        expect(mocks.find).not.toHaveBeenCalled();
     });
 
     it("returns database failures to error middleware", async () => {

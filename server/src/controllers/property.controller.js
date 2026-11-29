@@ -165,12 +165,19 @@ const getAllProperties = asyncHandler(async (req , res) => {
     minPrice,
     maxPrice,
     sort = "newest",
+    status,
   } = req.query;
 
   // 1. Build filter query
-  const filter = {
-    status: "available",
-  };
+  const filter = {};
+
+  if (status !== undefined) {
+    const normalizedStatus = String(status).toLowerCase();
+    if (!["available", "sold", "rented"].includes(normalizedStatus)) {
+      throw new ApiError(400, "Invalid property status");
+    }
+    filter.status = normalizedStatus;
+  }
 
   // 2. Search by title or description
   if (search) {
@@ -299,7 +306,14 @@ const getSingleProperty = asyncHandler(async (req, res) => {
   }
 
   // 2. Find property
-  const property = await Property.findById(id)
+  const query = req.query?.trackView === "true"
+    ? Property.findOneAndUpdate(
+      { _id: id },
+      { $inc: { views: 1 } },
+      { new: true }
+    )
+    : Property.findById(id);
+  const property = await query
     .populate("owner", "fullName email")
     .lean();
 
@@ -308,12 +322,7 @@ const getSingleProperty = asyncHandler(async (req, res) => {
     throw new ApiError(404, "Property not found");
   }
 
-  // 4. Check property availability
-  if (property.status !== "available") {
-    throw new ApiError(404, "Property is not available");
-  }
-
-  // 5. Send response
+  // 4. Send response
   return res.status(200).json(
     new ApiResponse(
       200,

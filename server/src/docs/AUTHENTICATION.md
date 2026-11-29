@@ -107,6 +107,13 @@ server/
 | POST | `/refresh-token` | Refresh Token | Renew authentication tokens |
 | GET | `/me` | Protected | Get authenticated user profile |
 
+Admin agent-review endpoints use `/api/v1/admin`:
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/agents/pending` | Admin | List pending agent applications |
+| PATCH | `/agents/:id/approval` | Admin | Approve or reject a pending agent |
+
 ---
 
 # 6. Authentication Controllers
@@ -121,7 +128,7 @@ POST /api/v1/auth/register
 
 ### Purpose
 
-The registration controller creates a new user account and automatically establishes an authenticated session after successful registration.
+The registration controller creates a new user account. Buyers receive an authenticated session immediately; agent applications remain pending until an administrator approves them.
 
 ### Responsibilities
 
@@ -130,9 +137,11 @@ The registration controller creates a new user account and automatically establi
 - Normalize email address.
 - Check whether the email already exists.
 - Restrict public role assignment.
+- Mark public agent applications as pending approval.
 - Upload optional avatar to Cloudinary.
 - Create the user in MongoDB.
 - Hash password through the User model's pre-save middleware.
+- Avoid issuing authentication tokens to pending agents.
 - Generate Access Token and Refresh Token.
 - Hash the Refresh Token.
 - Store the hashed Refresh Token in MongoDB.
@@ -153,11 +162,12 @@ flowchart TD
     F -->|No| I[Create user]
     H --> I
     I --> J[Hash password through model hook]
-    J --> K[Generate tokens]
-    K --> L[Hash Refresh Token]
-    L --> M[Save Refresh Token]
-    M --> N[Set cookies]
-    N --> O[Return safe user response]
+    J --> K{Agent application?}
+    K -->|Yes| L[Save pending application]
+    L --> O[Return safe user response without session]
+    K -->|No| M[Generate tokens]
+    M --> N[Save refresh token and set cookies]
+    N --> O
 ```
 
 ### Process
@@ -171,10 +181,9 @@ flowchart TD
 7. The avatar is uploaded to Cloudinary.
 8. The user is created through `User.create()`.
 9. The User model automatically hashes the password.
-10. Access Token and Refresh Token are generated.
-11. The Refresh Token is hashed and stored in MongoDB.
-12. Authentication cookies are set.
-13. A safe user response is returned.
+10. Agent accounts are saved with `approvalStatus: "pending"` and receive no authentication cookies.
+11. Buyer accounts receive Access Token and Refresh Token cookies.
+12. A safe user response is returned.
 
 ### Success Response
 
@@ -569,6 +578,12 @@ flowchart TD
 | User role not permitted | `403 Forbidden` |
 
 > Authentication verifies the user identity. Authorization determines whether the authenticated user can access a specific resource.
+
+### Agent approval workflow
+
+Public registration cannot create administrator accounts. New agents are stored with `approvalStatus: "pending"` and cannot log in or manage properties until an administrator approves them. Administrators can review applications from the admin panel or through the protected `/api/v1/admin/agents/pending` and `/api/v1/admin/agents/:id/approval` endpoints. Rejected applications remain unable to sign in.
+
+To create or reset the configured administrator account, set `MONGODB_URI`, `ADMIN_EMAIL`, and a strong `ADMIN_PASSWORD` (at least 12 characters) in the server environment, then run `npm run seed:admin` from the `server` directory. The script refuses to change a non-admin account into an administrator.
 
 ---
 
@@ -1025,6 +1040,8 @@ http://localhost:3000/api/v1/auth
 | AUTH-18 | Get current user with invalid token | GET `/me` | 401 |
 | AUTH-19 | Refresh after logout | POST `/refresh-token` | 401 |
 | AUTH-20 | Access restricted route with wrong role | Protected route | 403 |
+| AUTH-21 | Agent login before approval | POST `/login` | 403 |
+| AUTH-22 | Non-admin reviews an agent application | Admin endpoint | 403 |
 
 ### Recommended Testing Sequence
 

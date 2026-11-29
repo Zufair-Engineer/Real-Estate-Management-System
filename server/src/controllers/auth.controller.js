@@ -8,6 +8,7 @@ import { generateTokens } from "../utils/token.util.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
+const getEffectiveRole = (role) => (role === "user" ? "buyer" : role);
 
 // Upload Avatar to cloudinary
 const uploadAvatar = (buffer) => {
@@ -45,6 +46,11 @@ const registerController = asyncHandler(async (req , res) => {
         throw new ApiError(400 , "Password Must be Atleast 8 Characters")
     }
 
+    const userRole = String(role || "buyer").toLowerCase();
+    if (!["buyer", "agent"].includes(userRole)) {
+        throw new ApiError(400, "Role must be buyer or agent");
+    }
+
     // 4. check Existing User
     const normalizedEmail = email.toLowerCase().trim();
     const existingUser = await User.findOne({email: normalizedEmail});
@@ -52,9 +58,6 @@ const registerController = asyncHandler(async (req , res) => {
     if(existingUser){
         throw new ApiError(409 , "Email Is Already Exist")
     }
-
-    // 5. Restrict Public Role Assignment
-    const userRole = role === "buyer" ? "buyer" : "user";
 
     let uploadedAvatar;
     let createdUser;
@@ -73,6 +76,7 @@ const registerController = asyncHandler(async (req , res) => {
             password,
             phone,
             role: userRole,
+                approvalStatus: userRole === "agent" ? "pending" : "approved",
             avatar: uploadedAvatar
             ? {
                 public_id: uploadedAvatar.public_id,
@@ -80,6 +84,28 @@ const registerController = asyncHandler(async (req , res) => {
             }
             : undefined
         })
+
+            const safeUser = {
+                _id: createdUser._id,
+                fullName: createdUser.fullName,
+                email: createdUser.email,
+                phone: createdUser.phone,
+                avatar: createdUser.avatar,
+                role: createdUser.role,
+                approvalStatus: createdUser.approvalStatus || "approved",
+                isActive: createdUser.isActive,
+                createdAt: createdUser.createdAt,
+            };
+
+            if (userRole === "agent") {
+                return res.status(201).json(
+                    new ApiResponse(
+                        201,
+                        { user: safeUser },
+                        "Agent registration submitted for admin approval"
+                    )
+                );
+            }
 
         // 8. Generate Token
         const {accessToken , refreshToken} = generateTokens(createdUser._id)
@@ -105,17 +131,6 @@ const registerController = asyncHandler(async (req , res) => {
             ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         })
-        const safeUser = {
-            _id: createdUser._id,
-            fullName: createdUser.fullName,
-            email: createdUser.email,
-            phone: createdUser.phone,
-            avatar: createdUser.avatar,
-            role: createdUser.role,
-            isActive: createdUser.isActive,
-            createdAt: createdUser.createdAt,
-        };
-
         return res.status(201).json(
             new ApiResponse(201,{user: safeUser} , "User Register Successfully")
         )
@@ -142,11 +157,16 @@ const registerController = asyncHandler(async (req , res) => {
  */
 
 const loginController = asyncHandler(async (req , res) => {
-    const {email , password } = req.body;
+    const {email , password, role} = req.body;
 
     // 1. validate Input
     if(!email || !password){
         throw new ApiError(400 , "Email and Password Are Required")
+    }
+
+    const requestedRole = role ? String(role).toLowerCase() : undefined;
+    if (requestedRole && !["buyer", "agent", "admin"].includes(requestedRole)) {
+        throw new ApiError(400, "Role must be buyer, agent, or admin");
     }
 
     // 2. Find User
@@ -164,6 +184,19 @@ const loginController = asyncHandler(async (req , res) => {
     const isPasswordVerify = await user.comparePassword(password);
     if(!isPasswordVerify){
         throw new ApiError(401,"Invalid Email or Password")
+    }
+
+    const accountRole = getEffectiveRole(user.role);
+    if (requestedRole && requestedRole !== accountRole) {
+        throw new ApiError(403, `This account is registered as ${accountRole}`);
+    }
+
+    if (accountRole === "agent" && user.approvalStatus === "pending") {
+        throw new ApiError(403, "Your agent account is awaiting admin approval");
+    }
+
+    if (accountRole === "agent" && user.approvalStatus === "rejected") {
+        throw new ApiError(403, "Your agent account was not approved");
     }
 
     // 5. Generate tokens
@@ -201,7 +234,8 @@ const loginController = asyncHandler(async (req , res) => {
     email: user.email,
     phone: user.phone,
     avatar: user.avatar,
-    role: user.role,
+    role: accountRole,
+    approvalStatus: user.approvalStatus || "approved",
     isActive: user.isActive,
     createdAt: user.createdAt,
   };
@@ -279,6 +313,14 @@ const refreshAccessToken = asyncHandler(async(req , res)=>{
         throw new ApiError(401, "Invalid user or account inactive");
     }
 
+    if (
+        getEffectiveRole(user.role) === "agent" &&
+        user.approvalStatus &&
+        user.approvalStatus !== "approved"
+    ) {
+        throw new ApiError(403, "Your agent account is not approved");
+    }
+
     if(!user.refreshToken){
         throw new ApiError(401,"Refresh Token Not Found")
     }
@@ -350,7 +392,8 @@ const getCurrentUser = asyncHandler(async(req, res)=>{
         email: authUser.email,
         phone: authUser.phone,
         avatar: authUser.avatar,
-        role: authUser.role,
+        role: getEffectiveRole(authUser.role),
+        approvalStatus: authUser.approvalStatus || "approved",
         isActive: authUser.isActive,
         createdAt: authUser.createdAt,
         updatedAt: authUser.updatedAt,

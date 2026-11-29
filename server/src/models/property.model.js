@@ -79,6 +79,12 @@ const propertySchema = new mongoose.Schema(
       min: 0,
     },
 
+    views: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     images: [
       {
         url: {
@@ -102,6 +108,24 @@ const propertySchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
+    },
+
+    reservation: {
+      purchase: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Purchase",
+        select: false,
+      },
+      expiresAt: {
+        type: Date,
+        select: false,
+      },
+    },
+
+    purchasedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      select: false,
     },
   },
   {

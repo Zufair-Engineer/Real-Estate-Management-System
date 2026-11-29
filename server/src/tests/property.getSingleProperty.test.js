@@ -71,13 +71,12 @@ describe("getSingleProperty", () => {
             .rejects.toMatchObject({ statusCode: 404 });
     });
 
-    it.each(["sold", "rented"])("hides %s properties from public detail", async (status) => {
+    it.each(["sold", "rented"])("returns %s properties from public detail", async (status) => {
         mocks.findById.mockReturnValue(createQuery({ _id: validId, status }));
 
-        await expect(runHandler({ params: { id: validId } }))
-            .rejects.toMatchObject({
-                statusCode: 404,
-                message: "Property is not available",
-            });
+        const res = await runHandler({ params: { id: validId } });
+
+        expect(res.statusCode).toBe(200);
+        expect(res.body.data.status).toBe(status);
     });
 });
