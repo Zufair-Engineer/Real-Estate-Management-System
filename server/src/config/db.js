@@ -1,27 +1,13 @@
 import mongoose from "mongoose";
 
-let connectionPromise;
-
 const connectDB = async () => {
-    if (mongoose.connection.readyState === 1) {
-        return;
+    try {
+        await mongoose.connect(process.env.MONGODB_URI || process.env.MONGODB_LOCAL);
+        console.log(`Mongodb Connect Successfully`);
+    } catch (error) {
+        console.error(`Error to connect DB: ${error.message}`);
+        process.exit(1);
     }
-
-    if (!process.env.MONGODB_URI || !process.env.MONGODB_LOCAL) {
-        throw new Error("MONGODB_URI is not configured");
-    }
-
-    if (!connectionPromise) {
-        connectionPromise = mongoose.connect(process.env.MONGODB_URI || process.env.MONGODB_LOCAL)
-            .then(() => {
-                console.log("Mongodb Connect Successfully");
-            })
-            .finally(() => {
-                connectionPromise = undefined;
-            });
-    }
-
-    await connectionPromise;
 }
 
 export default connectDB;

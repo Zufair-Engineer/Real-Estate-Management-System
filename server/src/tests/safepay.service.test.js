@@ -65,27 +65,6 @@ describe("Safepay service", () => {
     });
   });
 
-  it("uses the deployed frontend for payment redirects in production by default", async () => {
-    process.env.SAFEPAY_SECRET_KEY = "test-secret";
-    process.env.SAFEPAY_API_KEY = "test-api";
-    process.env.SAFEPAY_ENVIRONMENT = "sandbox";
-    process.env.NODE_ENV = "production";
-    process.env.CLIENT_URL = "";
-    mocks.setup.mockResolvedValue({ data: { tracker: { token: "track_1" } } });
-    mocks.passport.mockResolvedValue({ data: "short-lived-token" });
-    mocks.checkoutUrl.mockReturnValue("https://sandbox.api.getsafepay.com/embedded");
-
-    await createSafepayCheckout({
-      amountInPaisa: 25000000,
-      purchaseId: "purchase-1",
-    });
-
-    expect(mocks.checkoutUrl).toHaveBeenCalledWith(expect.objectContaining({
-      redirect_url: "https://real-estate-management-system-flame-ten.vercel.app/purchase/result?purchaseId=purchase-1&checkout=success",
-      cancel_url: "https://real-estate-management-system-flame-ten.vercel.app/purchase/result?purchaseId=purchase-1&checkout=cancelled",
-    }));
-  });
-
   it("verifies webhook signatures against the original request body", () => {
     process.env.SAFEPAY_WEBHOOK_SECRET = "webhook-secret";
     const body = Buffer.from(JSON.stringify({ type: "payment.succeeded" }));

@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import Safepay from "@sfpy/node-core";
 import ApiError from "../utils/ApiError.js";
-import getClientUrl from "../config/clientUrl.js";
 
 const getSafepayConfig = () => {
   const { SAFEPAY_SECRET_KEY, SAFEPAY_API_KEY } = process.env;
@@ -58,7 +57,8 @@ export const createSafepayCheckout = async ({
     throw new ApiError(502, "Safepay did not return a checkout token");
   }
 
-  const clientUrl = getClientUrl();
+  const clientUrl = (process.env.CLIENT_URL || "http://localhost:5173")
+    .replace(/\/+$/, "");
   const checkoutUrl = safepay.checkout.createCheckoutUrl({
     env: config.environment,
     tbt: passportToken,

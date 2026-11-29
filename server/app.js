@@ -8,23 +8,12 @@ import propertyRouter from "./src/routes/property.route.js";
 import purchaseRouter from "./src/routes/purchase.route.js";
 import adminRouter from "./src/routes/admin.route.js";
 import { handleSafepayWebhook } from "./src/controllers/purchase.controller.js";
-import getClientUrl from "./src/config/clientUrl.js";
-import connectDB from "./src/config/db.js";
 
 const app = express();
 app.use(cors({
-    origin: getClientUrl(),
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
     credentials: true
 }))
-
-app.use(async (req, res, next) => {
-    try {
-        await connectDB();
-        next();
-    } catch (error) {
-        next(error);
-    }
-});
 
 app.post(
     "/api/v1/purchases/safepay/webhook",
