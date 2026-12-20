@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Properties from "../../pages/Properties/Properties";
 import PropertyDetails from "../../pages/Properties/PropertyDetails";
@@ -83,6 +84,38 @@ describe("property pages", () => {
     })).toBeInTheDocument();
     expect(screen.getByText("Premium high-rise apartment offering modern lifestyle with spacious layouts and luxury interiors. Features large balconies, modular kitchen, and excellent cross ventilation."))
       .toBeInTheDocument();
+  });
+
+  it("allows browsing property photos with previous and next controls", async () => {
+    const user = userEvent.setup();
+    const property = {
+      ...propertyData.properties[0],
+      images: [
+        { url: "https://example.com/property-1.jpg" },
+        { url: "https://example.com/property-2.jpg" },
+      ],
+    };
+    const propertySpy = vi.spyOn(propertyService, "getById")
+      .mockResolvedValue(property);
+
+    renderDetails("1");
+
+    expect(await screen.findByRole("img", {
+      name: `${property.title} photo 1`,
+    })).toHaveAttribute("src", "https://example.com/property-1.jpg");
+
+    await user.click(screen.getByRole("button", { name: "Next property photo" }));
+    expect(screen.getByRole("img", {
+      name: `${property.title} photo 2`,
+    })).toHaveAttribute("src", "https://example.com/property-2.jpg");
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Previous property photo" }));
+    expect(screen.getByRole("img", {
+      name: `${property.title} photo 1`,
+    })).toHaveAttribute("src", "https://example.com/property-1.jpg");
+
+    propertySpy.mockRestore();
   });
 
   it("shows sold properties without offering a purchase action", () => {

@@ -122,6 +122,13 @@ describe("Register", () => {
     const user = userEvent.setup();
     renderPage();
 
+    const avatarFile = new File(["avatar"], "profile.png", {
+      type: "image/png",
+    });
+    await user.upload(
+      screen.getByLabelText(/upload profile picture/i),
+      avatarFile
+    );
     await user.type(screen.getByLabelText(/name/i), "John Doe");
     await user.type(screen.getByLabelText(/email/i), "john@gmail.com");
     await user.type(screen.getByLabelText(/phone/i), "1234567890");
@@ -133,6 +140,7 @@ describe("Register", () => {
 
     const formData = mockRegister.mock.calls[0][0];
     expect(formData.get("role")).toBe("agent");
+    expect(formData.get("avatar")).toBe(avatarFile);
   });
 
   it("displays loading state", () => {

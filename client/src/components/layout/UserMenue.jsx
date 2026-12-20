@@ -1,17 +1,10 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "../../hooks/useAuth";
 import Button from "../common/Button";
+import ProfileAvatar from "./ProfileAvatar";
 import { userMenuStyles } from "../../dummyStyles";
-
-const getInitials = (name = "") =>
-  name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0])
-    .join("");
 
 const UserMenu = () => {
   const { user, logout } = useAuth();
@@ -29,9 +22,13 @@ const UserMenu = () => {
 
   return (
     <div className={userMenuStyles.wrapper}>
-      <div className={userMenuStyles.avatar} title={user?.fullName}>
-        {getInitials(user?.fullName) || "U"}
-      </div>
+      <ProfileAvatar user={user} className={userMenuStyles.avatar} />
+      <Link
+        to="/profile"
+        className="text-sm font-semibold text-primary hover:underline"
+      >
+        Edit profile
+      </Link>
 
       <Button
         variant="outline"

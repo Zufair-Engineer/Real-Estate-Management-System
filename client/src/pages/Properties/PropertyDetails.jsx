@@ -2,6 +2,8 @@ import {
   ArrowLeft,
   Bath,
   BedDouble,
+  ChevronLeft,
+  ChevronRight,
   MapPin,
   Maximize,
 } from "lucide-react";
@@ -16,6 +18,68 @@ import propertyService from "../../services/propertyService";
 import purchaseService from "../../services/purchaseService";
 import { getErrorMessage } from "../../services/api";
 import propertyPlaceholder from "../../assets/images.jpg";
+
+const PropertyImageGallery = ({ property }) => {
+  const [imageIndex, setImageIndex] = useState(0);
+  const propertyImages = Array.isArray(property.images)
+    ? property.images
+        .map((image) => (typeof image === "string" ? image : image?.url))
+        .filter(Boolean)
+    : [];
+  const imageSources = propertyImages.length
+    ? propertyImages
+    : [property.image || propertyPlaceholder];
+  const activeImageIndex = imageIndex % imageSources.length;
+
+  return (
+    <div
+      role="region"
+      aria-label="Property photo gallery"
+      className="relative min-w-0 overflow-hidden rounded-2xl sm:rounded-3xl"
+    >
+      <img
+        src={imageSources[activeImageIndex]}
+        onError={(event) => {
+          event.currentTarget.onerror = null;
+          event.currentTarget.src = propertyPlaceholder;
+        }}
+        alt={`${property.title} photo ${activeImageIndex + 1}`}
+        className="h-[240px] w-full object-cover sm:h-[360px] lg:h-[440px]"
+      />
+      {imageSources.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              setImageIndex(
+                (current) =>
+                  (current - 1 + imageSources.length) % imageSources.length
+              )
+            }
+            aria-label="Previous property photo"
+            className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-text-main shadow-md transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:left-4 sm:h-12 sm:w-12"
+          >
+            <ChevronLeft size={24} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setImageIndex((current) => (current + 1) % imageSources.length)}
+            aria-label="Next property photo"
+            className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-text-main shadow-md transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:right-4 sm:h-12 sm:w-12"
+          >
+            <ChevronRight size={24} />
+          </button>
+          <span
+            aria-live="polite"
+            className="absolute bottom-3 right-3 rounded-full bg-black/65 px-3 py-1 text-sm font-semibold text-white sm:bottom-4 sm:right-4"
+          >
+            {activeImageIndex + 1} / {imageSources.length}
+          </span>
+        </>
+      )}
+    </div>
+  );
+};
 
 const PropertyDetails = () => {
   const { id } = useParams();
@@ -88,7 +152,6 @@ const PropertyDetails = () => {
     : property.status === "rented"
       ? "bg-amber-100 text-amber-800"
       : "bg-emerald-100 text-emerald-800";
-
   const handlePurchase = async () => {
     setPurchaseLoading(true);
     try {
@@ -111,15 +174,7 @@ const PropertyDetails = () => {
       </Link>
 
       <div className="grid min-w-0 gap-5 sm:gap-8 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <img
-          src={property.image || propertyPlaceholder}
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = propertyPlaceholder;
-          }}
-          alt={property.title}
-          className="h-[240px] w-full rounded-2xl object-cover sm:h-[360px] sm:rounded-3xl lg:h-[440px]"
-        />
+        <PropertyImageGallery key={id} property={property} />
 
         <div className="card-premium rounded-2xl p-5 sm:rounded-3xl sm:p-8">
           <div className="flex items-center justify-between gap-3">

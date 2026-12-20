@@ -47,6 +47,12 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
+  const updateProfile = async (profileData) => {
+    const response = await axiosInstance.patch("/auth/me", profileData);
+    setUser(response.data.data.user);
+    return response.data;
+  };
+
   // Logout user
   const logout = async () => {
     try {
@@ -67,6 +73,7 @@ export const AuthProvider = ({ children }) => {
     loading,
     register,
     login,
+    updateProfile,
     logout,
     getCurrentUser,
     isAuthenticated: Boolean(user),

@@ -9,6 +9,7 @@ vi.mock("../../api/axiosInstance", () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
 }));
 
@@ -20,6 +21,7 @@ const Consumer = () => {
     login,
     register,
     logout,
+    updateProfile,
     getCurrentUser,
   } = useContext(AuthContext);
 
@@ -38,6 +40,9 @@ const Consumer = () => {
       </button>
 
       <button onClick={logout}>Logout</button>
+      <button onClick={() => updateProfile({ fullName: "Updated" })}>
+        Update profile
+      </button>
 
       <button onClick={getCurrentUser}>Get Current User</button>
     </>
@@ -102,6 +107,22 @@ describe("AuthContext", () => {
     expect(axiosInstance.post).toHaveBeenCalledWith("/auth/login", {
       email: "test@gmail.com",
       password: "123456",
+    });
+  });
+
+  it("updates the current user with the profile response", async () => {
+    const user = userEvent.setup();
+
+    axiosInstance.patch.mockResolvedValue({
+      data: { data: { user: { name: "Updated" } } },
+    });
+
+    renderProvider();
+    await user.click(screen.getByRole("button", { name: "Update profile" }));
+
+    expect(await screen.findByText("Updated")).toBeInTheDocument();
+    expect(axiosInstance.patch).toHaveBeenCalledWith("/auth/me", {
+      fullName: "Updated",
     });
   });
 

@@ -21,6 +21,7 @@ import MyPurchases from "./pages/purchase/MyPurchases";
 import Unauthorized from "./pages/Unauthorized";
 import { WishlistProvider } from "./context/wishlistContext";
 import AgentApprovals from "./pages/admin/AgentApprovals";
+import EditProfile from "./pages/profile/EditProfile";
 
 const App = () => {
   return (
@@ -46,6 +47,7 @@ const App = () => {
 
             {/* Protected */}
             <Route element={<ProtectedRoute />}>
+              <Route path="/profile" element={<EditProfile />} />
               {/* <Route path="/wishlist" element={<Wishlist />} /> */}
               {/* <Route path="/chat-messages" element={<Chat />} /> */}
               {/* <Route path="/contact" element={<Contact />} /> */}

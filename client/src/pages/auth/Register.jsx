@@ -17,6 +17,10 @@ import { useAuth } from "../../hooks/useAuth";
 import AuthInput from "../../components/auth/AuthInput";
 import AuthButton from "../../components/auth/AuthButton";
 import AuthRoleSelector from "../../components/auth/AuthRoleSelector";
+import {
+  allowedAvatarTypes,
+  getAvatarValidationError,
+} from "../../utils/avatar";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -58,13 +62,9 @@ const Register = () => {
 
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select a valid image");
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be less than 2MB");
+    const validationError = getAvatarValidationError(file);
+    if (validationError) {
+      toast.error(validationError);
       return;
     }
 
@@ -243,7 +243,7 @@ const Register = () => {
 
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={allowedAvatarTypes.join(",")}
                   onChange={handleAvatarChange}
                   className="hidden"
                 />

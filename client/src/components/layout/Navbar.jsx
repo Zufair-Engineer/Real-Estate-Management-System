@@ -6,12 +6,10 @@ import { useAuth } from "../../hooks/useAuth";
 import NavLinksGuest from "./NavLinksGuest";
 import NavLinksAuth from "./NavLinksAuth";
 import UserMenu from "./UserMenue";
+import ProfileAvatar from "./ProfileAvatar";
 import Button from "../common/Button";
 import { navbarStyles, logoStyles } from "../../assets/dummyStyles";
 import { userMenuStyles } from "../../dummyStyles";
-
-const getInitials = (name = "") =>
-  name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
 
 const BrandLogo = ({ onClick }) => (
   <Link to="/" className={logoStyles.link} onClick={onClick}>
@@ -117,14 +115,23 @@ const Navbar = () => {
           {user && (
             <div className={navbarStyles.drawerUserSection}>
               <div className={navbarStyles.drawerUserInfo}>
-                <div className={userMenuStyles.avatar}>
-                  {getInitials(user.fullName) || "U"}
-                </div>
+                <ProfileAvatar
+                  user={user}
+                  className={userMenuStyles.avatar}
+                />
                 <div>
                   <p className={navbarStyles.drawerUserName}>{user.fullName}</p>
                   <p className={navbarStyles.drawerUserEmail}>{user.email}</p>
                 </div>
               </div>
+
+              <Link
+                to="/profile"
+                onClick={closeDrawer}
+                className="mb-4 block text-sm font-semibold text-primary hover:underline"
+              >
+                Edit profile
+              </Link>
 
               <Button fullWidth leftIcon={LogOut} onClick={handleLogout}>
                 Logout
