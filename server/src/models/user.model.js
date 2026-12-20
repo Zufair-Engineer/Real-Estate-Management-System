@@ -21,13 +21,12 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       minlength: 8,
-      select: false,
     },
 
     role: {
       type: String,
-      enum: ["user", "buyer", "agent", "admin"],
-      default: "user",
+      enum: ["buyer", "agent", "admin"],
+      default: "buyer",
     },
 
     approvalStatus: {
@@ -61,6 +60,7 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    
     refreshToken: {
         type: String,
         select: false

@@ -10,6 +10,17 @@ import jwt from "jsonwebtoken";
 
 const getEffectiveRole = (role) => (role === "user" ? "buyer" : role);
 
+const getAuthCookieOptions = () => {
+    const secure = process.env.NODE_ENV === "production";
+
+    return {
+        httpOnly: true,
+        secure,
+        sameSite: secure ? "none" : "lax",
+        path: "/"
+    };
+};
+
 // Upload Avatar to cloudinary
 const uploadAvatar = (buffer) => {
     return new Promise((resolve , reject) => {
@@ -115,12 +126,7 @@ const registerController = asyncHandler(async (req , res) => {
         await createdUser.save();
 
         // 10. set Authentication Cookies
-        const cookieOptions = {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            path: "/"
-        }
+        const cookieOptions = getAuthCookieOptions();
 
         res.cookie("accessToken" , accessToken , {
             ...cookieOptions,
@@ -209,12 +215,7 @@ const loginController = asyncHandler(async (req , res) => {
   await user.save();
 
   // 7. Cookie configuration
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  };
+  const cookieOptions = getAuthCookieOptions();
 
   // 8. Set cookies
   res.cookie("accessToken", accessToken, {
@@ -268,12 +269,7 @@ const logoutController = asyncHandler(async (req , res) => {
     await user.save();
 
     // 3. Clear authentication cookies
-  const cookieOptions = {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-  };
+  const cookieOptions = getAuthCookieOptions();
 
   res.clearCookie("accessToken", cookieOptions);
   res.clearCookie("refreshToken", cookieOptions);
@@ -337,12 +333,7 @@ const refreshAccessToken = asyncHandler(async(req , res)=>{
     user.refreshToken = await bcrypt.hash(refreshToken, 12);
     await user.save();
 
-    const cookieOptions = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/"
-    }
+    const cookieOptions = getAuthCookieOptions();
 
      // 8. Set new cookies
     res.cookie("accessToken", accessToken, {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     userFindOne: vi.fn(),
@@ -44,7 +44,11 @@ const runController = (controller, body, request = {}) =>
             },
             cookie: vi.fn(),
             json(responseBody) {
-                resolve({ statusCode: this.statusCode, body: responseBody });
+                resolve({
+                    statusCode: this.statusCode,
+                    body: responseBody,
+                    cookies: res.cookie.mock.calls,
+                });
                 return this;
             },
         };
@@ -54,12 +58,17 @@ const runController = (controller, body, request = {}) =>
 
 describe("buyer and agent authentication roles", () => {
     beforeEach(() => {
+        vi.unstubAllEnvs();
         vi.clearAllMocks();
         mocks.hash.mockResolvedValue("hashed-refresh-token");
         mocks.generateTokens.mockReturnValue({
             accessToken: "access-token",
             refreshToken: "refresh-token",
         });
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
     it("submits agent registration for approval without creating a session", async () => {
@@ -204,6 +213,38 @@ describe("buyer and agent authentication roles", () => {
 
         expect(result.statusCode).toBe(200);
         expect(result.body.data.user.role).toBe("admin");
+    });
+
+    it.each([
+        ["development", false, "lax"],
+        ["production", true, "none"],
+    ])("sets compatible auth cookies in %s", async (nodeEnv, secure, sameSite) => {
+        vi.stubEnv("NODE_ENV", nodeEnv);
+
+        const user = {
+            _id: { toString: () => "buyer-1" },
+            role: "buyer",
+            isActive: true,
+            comparePassword: vi.fn().mockResolvedValue(true),
+            save: vi.fn().mockResolvedValue(),
+        };
+        mocks.userFindOne.mockReturnValue({
+            select: vi.fn().mockResolvedValue(user),
+        });
+
+        const result = await runController(loginController, {
+            email: "buyer@example.com",
+            password: "Password123",
+            role: "buyer",
+        });
+
+        expect(result.cookies).toHaveLength(2);
+        expect(result.cookies[0][2]).toMatchObject({
+            httpOnly: true,
+            secure,
+            sameSite,
+            path: "/",
+        });
     });
 
     it("treats legacy user accounts as buyers when logging in", async () => {
