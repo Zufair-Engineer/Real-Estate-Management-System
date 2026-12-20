@@ -395,11 +395,94 @@ const getCurrentUser = asyncHandler(async(req, res)=>{
     );
 })
 
+const updateCurrentUser = asyncHandler(async (req, res) => {
+    const authUser = req.user;
+    if (!authUser || !authUser.isActive) {
+        throw new ApiError(401, "User is not authenticated");
+    }
+
+    const { fullName, phone } = req.body || {};
+    if (fullName === undefined && phone === undefined && !req.file) {
+        throw new ApiError(400, "Provide profile information to update");
+    }
+    if (fullName !== undefined && (typeof fullName !== "string" || !fullName.trim())) {
+        throw new ApiError(400, "Full name cannot be empty");
+    }
+    if (phone !== undefined && typeof phone !== "string") {
+        throw new ApiError(400, "Phone number must be a string");
+    }
+
+    const previousAvatarId = authUser.avatar?.public_id;
+    let uploadedAvatar;
+
+    try {
+        if (req.file) {
+            uploadedAvatar = await uploadAvatar(req.file.buffer);
+            if (!uploadedAvatar?.public_id || !uploadedAvatar?.secure_url) {
+                throw new ApiError(502, "Profile picture upload failed");
+            }
+            authUser.avatar = {
+                public_id: uploadedAvatar.public_id,
+                url: uploadedAvatar.secure_url,
+            };
+        }
+
+        if (fullName !== undefined) authUser.fullName = fullName.trim();
+        if (phone !== undefined) authUser.phone = phone.trim();
+        await authUser.save();
+    } catch (error) {
+        if (uploadedAvatar?.public_id) {
+            try {
+                await cloudinary.uploader.destroy(uploadedAvatar.public_id);
+            } catch (cleanupError) {
+                console.error(
+                    "Failed to clean up profile picture after profile update failed:",
+                    cleanupError.message
+                );
+            }
+        }
+        throw error;
+    }
+
+    if (
+        uploadedAvatar?.public_id &&
+        previousAvatarId &&
+        previousAvatarId !== uploadedAvatar.public_id
+    ) {
+        try {
+            await cloudinary.uploader.destroy(previousAvatarId);
+        } catch (cleanupError) {
+            console.error(
+                "Failed to remove the previous profile picture:",
+                cleanupError.message
+            );
+        }
+    }
+
+    const safeUser = {
+        _id: authUser._id,
+        fullName: authUser.fullName,
+        email: authUser.email,
+        phone: authUser.phone,
+        avatar: authUser.avatar,
+        role: getEffectiveRole(authUser.role),
+        approvalStatus: authUser.approvalStatus || "approved",
+        isActive: authUser.isActive,
+        createdAt: authUser.createdAt,
+        updatedAt: authUser.updatedAt,
+    };
+
+    return res.status(200).json(
+        new ApiResponse(200, { user: safeUser }, "Profile updated successfully")
+    );
+});
+
 export {
     registerController,
     loginController,
     logoutController,
     getCurrentUser,
+    updateCurrentUser,
     refreshAccessToken
 }
 

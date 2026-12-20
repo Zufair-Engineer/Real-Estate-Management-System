@@ -4,7 +4,8 @@ import {
     loginController,
     logoutController,
     refreshAccessToken,
-    registerController
+    registerController,
+    updateCurrentUser
 } from "../controllers/auth.controller.js";
 import { uploadAvatar } from "../middlewares/multer.middleware.js";
 import protect from "../middlewares/protect.middleware.js";
@@ -15,5 +16,6 @@ authRouter.post('/login', loginController);
 authRouter.get('/logout', protect, logoutController);
 authRouter.post('/refreshAccessToken', refreshAccessToken);
 authRouter.get(['/getme', '/me'], protect, getCurrentUser);
+authRouter.patch('/me', protect, uploadAvatar, updateCurrentUser);
 
 export default authRouter

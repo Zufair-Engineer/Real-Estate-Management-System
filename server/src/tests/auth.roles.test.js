@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Writable } from "stream";
 
 const mocks = vi.hoisted(() => ({
     userFindOne: vi.fn(),
     userFindById: vi.fn(),
     userCreate: vi.fn(),
+    cloudinaryUploadStream: vi.fn(),
+    cloudinaryDestroy: vi.fn(),
     hash: vi.fn(),
     generateTokens: vi.fn(),
 }));
@@ -17,7 +20,12 @@ vi.mock("../models/user.model.js", () => ({
 }));
 
 vi.mock("../config/cloudinary.config.js", () => ({
-    default: { uploader: { upload_stream: vi.fn(), destroy: vi.fn() } },
+    default: {
+        uploader: {
+            upload_stream: mocks.cloudinaryUploadStream,
+            destroy: mocks.cloudinaryDestroy,
+        },
+    },
 }));
 
 vi.mock("bcryptjs", () => ({
@@ -32,6 +40,7 @@ import {
     getCurrentUser,
     loginController,
     registerController,
+    updateCurrentUser,
 } from "../controllers/auth.controller.js";
 
 const runController = (controller, body, request = {}) =>
@@ -104,6 +113,186 @@ describe("buyer and agent authentication roles", () => {
         expect(result.body.data.user.role).toBe("agent");
         expect(result.body.data.user.approvalStatus).toBe("pending");
         expect(mocks.generateTokens).not.toHaveBeenCalled();
+    });
+
+    it("stores and returns an uploaded registration avatar", async () => {
+        const fileBuffer = Buffer.from("profile image bytes");
+        const cloudinaryAvatar = {
+            public_id: "real-estate/avatars/buyer-1",
+            secure_url: "https://res.cloudinary.com/example/buyer-1.jpg",
+        };
+        const uploadedChunks = [];
+        mocks.userFindOne.mockResolvedValue(null);
+        mocks.cloudinaryUploadStream.mockImplementation((options, callback) =>
+            new Writable({
+                write(chunk, _encoding, done) {
+                    uploadedChunks.push(Buffer.from(chunk));
+                    done();
+                },
+                final(done) {
+                    callback(null, cloudinaryAvatar);
+                    done();
+                },
+            })
+        );
+        mocks.userCreate.mockImplementation(async (data) => ({
+            ...data,
+            _id: "buyer-1",
+            isActive: true,
+            save: vi.fn().mockResolvedValue(),
+        }));
+
+        const result = await runController(
+            registerController,
+            {
+                fullName: "Buyer User",
+                email: "buyer@example.com",
+                password: "Password123",
+                role: "buyer",
+            },
+            { file: { buffer: fileBuffer } }
+        );
+
+        expect(mocks.cloudinaryUploadStream).toHaveBeenCalledWith(
+            { folder: "real-estate/avatars", resource_type: "image" },
+            expect.any(Function)
+        );
+        expect(Buffer.concat(uploadedChunks)).toEqual(fileBuffer);
+        expect(mocks.userCreate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                avatar: {
+                    public_id: cloudinaryAvatar.public_id,
+                    url: cloudinaryAvatar.secure_url,
+                },
+            })
+        );
+        expect(result.body.data.user.avatar).toEqual({
+            public_id: cloudinaryAvatar.public_id,
+            url: cloudinaryAvatar.secure_url,
+        });
+    });
+
+    it("returns the stored avatar on login and profile fetch", async () => {
+        const avatar = {
+            public_id: "real-estate/avatars/buyer-1",
+            url: "https://res.cloudinary.com/example/buyer-1.jpg",
+        };
+        const user = {
+            _id: { toString: () => "buyer-1" },
+            fullName: "Buyer User",
+            email: "buyer@example.com",
+            role: "buyer",
+            avatar,
+            isActive: true,
+            comparePassword: vi.fn().mockResolvedValue(true),
+            save: vi.fn().mockResolvedValue(),
+        };
+        mocks.userFindOne.mockReturnValue({
+            select: vi.fn().mockResolvedValue(user),
+        });
+
+        const loginResult = await runController(loginController, {
+            email: user.email,
+            password: "Password123",
+            role: "buyer",
+        });
+        mocks.userFindById.mockResolvedValue(user);
+        const profileResult = await runController(
+            getCurrentUser,
+            {},
+            { user: { _id: user._id } }
+        );
+
+        expect(loginResult.body.data.user.avatar).toEqual(avatar);
+        expect(profileResult.body.data.user.avatar).toEqual(avatar);
+    });
+
+    it("updates the authenticated user's name and phone", async () => {
+        const user = {
+            _id: "buyer-1",
+            fullName: "Old Name",
+            email: "buyer@example.com",
+            phone: "555-0100",
+            role: "buyer",
+            avatar: { public_id: "avatar-1", url: "https://example.com/old.jpg" },
+            isActive: true,
+            save: vi.fn().mockResolvedValue(),
+        };
+
+        const result = await runController(
+            updateCurrentUser,
+            { fullName: "  New Name  ", phone: " 555-0199 " },
+            { user }
+        );
+
+        expect(user.save).toHaveBeenCalledOnce();
+        expect(result.statusCode).toBe(200);
+        expect(result.body.data.user).toMatchObject({
+            fullName: "New Name",
+            phone: "555-0199",
+            avatar: user.avatar,
+        });
+    });
+
+    it("replaces the profile picture and removes the old Cloudinary asset", async () => {
+        const newAvatar = {
+            public_id: "avatar-new",
+            secure_url: "https://res.cloudinary.com/example/new.jpg",
+        };
+        const user = {
+            _id: "buyer-1",
+            fullName: "Buyer User",
+            email: "buyer@example.com",
+            phone: "",
+            role: "buyer",
+            avatar: { public_id: "avatar-old", url: "https://example.com/old.jpg" },
+            isActive: true,
+            save: vi.fn().mockResolvedValue(),
+        };
+        mocks.cloudinaryUploadStream.mockImplementation((_options, callback) =>
+            new Writable({
+                write(_chunk, _encoding, done) {
+                    done();
+                },
+                final(done) {
+                    callback(null, newAvatar);
+                    done();
+                },
+            })
+        );
+        mocks.cloudinaryDestroy.mockResolvedValue({ result: "ok" });
+
+        const result = await runController(
+            updateCurrentUser,
+            {},
+            { user, file: { buffer: Buffer.from("new profile image") } }
+        );
+
+        expect(user.avatar).toEqual({
+            public_id: "avatar-new",
+            url: newAvatar.secure_url,
+        });
+        expect(mocks.cloudinaryDestroy).toHaveBeenCalledWith("avatar-old");
+        expect(user.save.mock.invocationCallOrder[0]).toBeLessThan(
+            mocks.cloudinaryDestroy.mock.invocationCallOrder[0]
+        );
+        expect(result.body.data.user.avatar).toEqual(user.avatar);
+    });
+
+    it("rejects empty names and requests with no profile fields", async () => {
+        const user = {
+            fullName: "Buyer User",
+            isActive: true,
+            save: vi.fn(),
+        };
+
+        await expect(
+            runController(updateCurrentUser, { fullName: "  " }, { user })
+        ).rejects.toMatchObject({ statusCode: 400 });
+        await expect(
+            runController(updateCurrentUser, {}, { user })
+        ).rejects.toMatchObject({ statusCode: 400 });
+        expect(user.save).not.toHaveBeenCalled();
     });
 
     it("does not allow public registration as admin", async () => {
