@@ -3,7 +3,7 @@ import SearchBar from "./SearchBar";
 import StatsBar from "./StatsBar";
 import Badge from "../common/Badge";
 import { heroStyles as s } from "../../dummyStyles";
-import propertyPlaceholder from "../../assets/property-placeholder.svg";
+import propertyPlaceholder from "../../assets/images.jpg";
 
 const Hero = () => {
   return (

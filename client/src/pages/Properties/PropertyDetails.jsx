@@ -15,7 +15,7 @@ import { getPropertyById } from "../../data/properties";
 import propertyService from "../../services/propertyService";
 import purchaseService from "../../services/purchaseService";
 import { getErrorMessage } from "../../services/api";
-import propertyPlaceholder from "../../assets/property-placeholder.svg";
+import propertyPlaceholder from "../../assets/images.jpg";
 
 const PropertyDetails = () => {
   const { id } = useParams();

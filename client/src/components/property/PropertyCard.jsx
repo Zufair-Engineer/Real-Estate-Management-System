@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { BedDouble, Bath, Maximize, Home, ShieldCheck, Eye, MapPin, Heart } from "lucide-react";
 import { formatPrice } from "../../utils/formatPrice";
 import { propertyCardStyles as s } from "../../assets/dummyStyles";
-import propertyPlaceholder from "../../assets/property-placeholder.svg";
+import propertyPlaceholder from "../../assets/images.jpg";
 
 const SpecItem = ({ icon: Icon, value, label, divider }) => (
   <div className={`${s.specItem} ${divider ? s.specDivider : ""}`}>
