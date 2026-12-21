@@ -1,10 +1,11 @@
 import axios from "axios";
+import { getApiBaseUrl } from "../api/apiBaseUrl";
 
 // Change this if your authContext stores the token under a different key
 export const TOKEN_KEY = "token";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:3000/api/v1",
+  baseURL: getApiBaseUrl(),
   headers: { "Content-Type": "application/json" },
   withCredentials: true,
   timeout: 15000,

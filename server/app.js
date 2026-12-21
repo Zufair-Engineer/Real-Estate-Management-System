@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import cookieParser from "cookie-parser";
+import connectDB from "./src/config/db.js";
 import authRouter from "./src/routes/auth.route.js";
 import errorMiddleware from "./src/middlewares/error.middleware.js";
 import { handleMulterError } from "./src/middlewares/multer.middleware.js";
@@ -17,6 +18,11 @@ app.use(cors({
     origin: clientOrigin,
     credentials: true
 }))
+
+app.use("/api/v1", async (_req, _res, next) => {
+    await connectDB();
+    next();
+});
 
 app.post(
     "/api/v1/purchases/safepay/webhook",
