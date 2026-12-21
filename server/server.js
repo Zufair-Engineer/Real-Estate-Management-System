@@ -7,7 +7,7 @@ dns.setServers([
     "8.8.8.8",
     "8.8.4.4"
 ])
-const port = process.env.PORT || 4000
+const port = process.env.PORT || 3000
 
 const startServer = async () => {
     try {
