@@ -10,7 +10,7 @@ import adminRouter from "./src/routes/admin.route.js";
 import { handleSafepayWebhook } from "./src/controllers/purchase.controller.js";
 
 const app = express();
-const clientOrigin = (process.env.CLIENT_URL || "http://localhost:5173")
+const clientOrigin = (process.env.CLIENT_URL || "http://localhost:5173/")
     .replace(/\/+$/, "");
 
 app.use(cors({
