@@ -1,48 +1,61 @@
-# Deploying with Vercel and Render
+# Vercel deployment
 
-The client is deployed as a Vercel project and the API as a Render web service.
-Both services can be connected to the same GitHub repository.
+## Production client
 
-## 1. Deploy the client on Vercel
+The frontend is deployed on Vercel:
 
-1. Import the same GitHub repository into Vercel.
-2. Set the project **Root Directory** to `client`.
-3. Use `npm run build` as the build command and `dist` as the output directory.
-   Vercel's Vite preset normally detects these settings automatically.
-4. Deploy and copy the Vercel site's production origin. The API can be connected
-   after the Render service is deployed.
+**Client:** [https://zufair-real-estate-frontend.vercel.app/](https://zufair-real-estate-frontend.vercel.app/)
 
-The existing `client/vercel.json` rewrites client-side routes to `index.html`.
+The Vite project uses `client` as its root directory, `npm run build` as its
+build command, and `dist` as its output directory. The checked-in
+`client/vercel.json` rewrites client-side routes to `index.html`.
 
-## 2. Deploy the API on Render
+## Express API
 
-1. In Render, create a **Blueprint** from the repository. Render will use the
-   root `render.yaml` to create the free web service.
-2. Set the prompted values in Render's environment settings:
-   - `CLIENT_URL`: the exact Vercel production origin, with no trailing slash.
-   - `MONGODB_URI`: the MongoDB Atlas connection URI.
-   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and
-     `CLOUDINARY_API_SECRET`.
-   Render generates separate `ACCESS_TOKEN_SECRET` and `REFRESH_TOKEN_SECRET`
-   values from the Blueprint configuration.
-3. Wait for the service deployment and copy its `https://...onrender.com`
-   address.
+The API is a separate Express application in `server`. Its routes are mounted
+under `/api/v1`, and the frontend needs the API's own deployed origin. The
+frontend URL above is **not** the API URL: this repository has no Vercel API
+routing configuration, and `/api/v1/property` on the client deployment serves
+the frontend page.
 
-Keep all secret values in Render's dashboard; do not put them in the repository
-or in `render.yaml`.
+Deploy the Express server as a separate API service/project and confirm that
+`<API origin>/api/v1/property` returns API data before connecting the frontend.
+The server currently starts with `npm start` and listens on `PORT`; its Vercel
+deployment/runtime configuration must be set up for the chosen server project.
+Do not use the client URL as `VITE_API_URL` unless API routing has actually
+been configured there.
 
-## 3. Connect the deployments
+Set these environment variables in the API deployment:
 
-1. Set Vercel's `VITE_API_URL` to the Render URL followed by `/api/v1`, for
-   example `https://real-estate-api.onrender.com/api/v1`, then redeploy the
-   client.
-2. Confirm MongoDB Atlas allows connections from the Render service. Use a
-   dedicated database user with a strong password and the narrowest network
-   access practical for the hosting plan.
-3. If checkout should be enabled, add `SAFEPAY_API_KEY`,
-   `SAFEPAY_SECRET_KEY`, and `SAFEPAY_WEBHOOK_SECRET` in Render. The blueprint
-   defaults `SAFEPAY_ENVIRONMENT` to `sandbox`; change it only when configuring
-   production Safepay credentials and webhook settings.
+| Variable | Purpose |
+|---|---|
+| `CLIENT_URL` | `https://zufair-real-estate-frontend.vercel.app` (no trailing slash), for credentialed CORS |
+| `MONGODB_URI` | MongoDB connection URI |
+| `ACCESS_TOKEN_SECRET` | Secret for access tokens |
+| `REFRESH_TOKEN_SECRET` | Secret for refresh tokens |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary account name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 
-The Render free web service may sleep when idle, so its first request after
-inactivity can take longer. The frontend remains available while the API wakes.
+For checkout, also configure `SAFEPAY_API_KEY`, `SAFEPAY_SECRET_KEY`,
+`SAFEPAY_WEBHOOK_SECRET`, and `SAFEPAY_ENVIRONMENT`. Use `sandbox` with sandbox
+credentials. Configure Safepay to send `payment.succeeded` and
+`payment.failed` events to:
+
+```text
+<API origin>/api/v1/purchases/safepay/webhook
+```
+
+Keep secrets in deployment environment settings, never in source control.
+
+## Connect and verify
+
+1. In the Vercel client project's environment settings, set `VITE_API_URL` to
+   the API origin, for example `https://<your-api-project>.vercel.app`. The
+   client adds `/api/v1` automatically; an origin already ending in `/api/v1`
+   is also accepted.
+2. Redeploy the client after changing `VITE_API_URL`.
+3. Confirm the API allows the client origin in `CLIENT_URL`, database access
+   works, and `/api/v1/property` returns a JSON response.
+4. Open the client URL, browse properties, and verify sign-in and any enabled
+   checkout flow against the deployed API.
